@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Student Attendance Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #74ebd5, #acb6e5);
+    margin: 0;
+    padding: 10px;
+}
+
+.container {
+    max-width: 1200px;
+    background: #fff;
+    margin: auto;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+h1, h2 {
+    text-align: center;
+}
+
+.filters, .student-calc, .dashboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.dashboard div {
+    background: #007bff;
+    color: white;
+    padding: 15px;
+    border-radius: 8px;
+    min-width: 180px;
+    text-align: center;
+}
+
+select, input, button {
+    padding: 8px;
+    width: 180px;
+}
+
+button {
+    background: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 6px;
+    text-align: center;
+}
+
+th {
+    background: #007bff;
+    color: white;
+}
+
+.low { color: red; font-weight: bold; }
+.good { color: green; font-weight: bold; }
+
+.result {
+    text-align: center;
+    font-size: 16px;
+}
+
+/* Mobile */
+@media(max-width:768px){
+    table { font-size: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= DASHBOARD ================= -->
+<div class="container">
+<h1>Student Attendance Dashboard</h1>
+<div class="dashboard">
+    <div>Total Students<br><b id="totalCount"></b></div>
+    <div>75% & Above<br><b id="goodCount"></b></div>
+    <div>Below 75%<br><b id="lowCount"></b></div>
+</div>
+</div>
+
+<!-- ================= TEACHER PANEL ================= -->
+<div class="container">
+<h2>Teacher Panel</h2>
+
+<div class="filters">
+    <input type="text" id="searchBox" placeholder="Search Name / Roll" onkeyup="filterStudents()">
+
+    <select id="branchFilter" onchange="filterStudents()">
+        <option value="All">All Branches</option>
+        <option>CSE</option><option>ECE</option><option>EEE</option>
+        <option>MECH</option><option>CIVIL</option><option>AI&DS</option>
+    </select>
+
+    <select id="classFilter" onchange="filterStudents()">
+        <option value="All">All Years</option>
+        <option>2nd Year</option><option>3rd Year</option>
+    </select>
+
+    <select id="sectionFilter" onchange="filterStudents()">
+        <option value="All">All Sections</option>
+        <option>A</option><option>B</option><option>C</option>
+    </select>
+
+    <select id="attendanceFilter" onchange="filterStudents()">
+        <option value="All">All Attendance</option>
+        <option value="low">Below 75%</option>
+        <option value="good">75% & Above</option>
+    </select>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Roll</th><th>Name</th><th>Branch</th><th>Year</th><th>Sec</th><th>Attendance</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<!-- ================= CHARTS ================= -->
+<div class="container">
+<h2>Branch-wise Analytics</h2>
+<canvas id="avgChart"></canvas>
+<br>
+<canvas id="lowChart"></canvas>
+</div>
+
+<!-- ================= STUDENT CALCULATOR ================= -->
+<div class="container">
+<h2>Student Attendance Calculator</h2>
+<div class="student-calc">
+<input type="number" id="totalClasses" placeholder="Total Classes">
+<input type="number" id="attendedClasses" placeholder="Attended">
+<button onclick="calculateAttendance()">Check</button>
+</div>
+<div id="studentResult" class="result"></div>
+</div>
+
+<script>
+let students=[], branches=["CSE","ECE","EEE","MECH","CIVIL","AI&DS"],
+sections=["A","B","C"], years=["2nd Year","3rd Year"];
+
+let names=["Aarav","Mehak","Rahul","Ayesha","Rohit","Sneha","Arjun","Sana","Karthik","Pooja",
+"Imran","Ananya","Vikram","Neha","Rakesh","Divya","Faizan","Priya","Sahil","Nandini",
+"Aditya","Kavya","Zaid","Riya","Harsha","Sowmya","Nikhil","Amaan","Lavanya","Tejas",
+"Farhan","Swathi","Akash","Noor","Varun","Isha","Salman","Keerthi","Manoj","Saira"];
+
+let roll=4000;
+branches.forEach(b=>{
+years.forEach(y=>{
+sections.forEach(s=>{
+for(let i=0;i<5;i++){
+students.push({
+roll:"2HM1A"+(++roll),
+name:names[Math.floor(Math.random()*names.length)],
+branch:b,classYear:y,section:s,
+attendance:Math.floor(Math.random()*41)+60
+});
+}})});
+});
+
+function updateDashboard(){
+totalCount.innerText=students.length;
+goodCount.innerText=students.filter(s=>s.attendance>=75).length;
+lowCount.innerText=students.filter(s=>s.attendance<75).length;
+}
+
+function displayStudents(data){
+tableBody.innerHTML="";
+data.forEach(s=>{
+tableBody.innerHTML+=`
+<tr>
+<td>${s.roll}</td><td>${s.name}</td><td>${s.branch}</td>
+<td>${s.classYear}</td><td>${s.section}</td>
+<td class="${s.attendance<75?'low':'good'}">${s.attendance}%</td>
+</tr>`;
+});
+}
+
+function filterStudents(){
+let txt=searchBox.value.toLowerCase();
+let b=branchFilter.value,c=classFilter.value,s=sectionFilter.value,a=attendanceFilter.value;
+displayStudents(students.filter(st=>
+(st.roll.toLowerCase().includes(txt)||st.name.toLowerCase().includes(txt)) &&
+(b==="All"||st.branch===b) &&
+(c==="All"||st.classYear===c) &&
+(s==="All"||st.section===s) &&
+(a==="All"||(a==="low"&&st.attendance<75)||(a==="good"&&st.attendance>=75))
+));
+}
+
+let avgChart, lowChart;
+function drawCharts(){
+let avg={}, low={};
+students.forEach(s=>{
+avg[s.branch]=(avg[s.branch]||[]).concat(s.attendance);
+if(s.attendance<75) low[s.branch]=(low[s.branch]||0)+1;
+});
+let labels=Object.keys(avg);
+let avgData=labels.map(b=>(
+avg[b].reduce((a,c)=>a+c,0)/avg[b].length).toFixed(1));
+let lowData=labels.map(b=>low[b]||0);
+
+avgChart=new Chart(avgChartCanvas,{type:"bar",
+data:{labels,datasets:[{label:"Avg Attendance %",data:avgData,backgroundColor:"#007bff"}]},
+options:{scales:{y:{beginAtZero:true,max:100}}}
+});
+
+lowChart=new Chart(lowChartCanvas,{type:"bar",
+data:{labels,datasets:[{label:"Below 75% Count",data:lowData,backgroundColor:"#dc3545"}]},
+options:{scales:{y:{beginAtZero:true}}}
+});
+}
+
+function calculateAttendance(){
+let t=+totalClasses.value,a=+attendedClasses.value;
+if(t<=0||a<0||a>t){studentResult.innerHTML="<span class='low'>Invalid</span>";return;}
+let p=((a/t)*100).toFixed(2);
+studentResult.innerHTML=p>=75?
+`<span class="good">${p}% SAFE ✔</span>`:
+`<span class="low">${p}% Need more classes</span>`;
+}
+
+filterStudents();
+updateDashboard();
+
+let avgChartCanvas=document.getElementById("avgChart");
+let lowChartCanvas=document.getElementById("lowChart");
+drawCharts();
+</script>
+</body>
+</html>
